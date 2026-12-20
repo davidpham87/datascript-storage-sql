@@ -253,7 +253,14 @@
 
 (defn append-section [parent title class-name text]
   (.appendChild parent (element "h3" nil title))
-  (.appendChild parent (element "pre" class-name text)))
+  (let [pre (element "pre" class-name nil)
+        code (element "code" nil nil)
+        highlight (gobj/get js/window "highlightClojure")]
+    (if highlight
+      (set! (.-innerHTML code) (highlight text))
+      (set! (.-textContent code) text))
+    (.appendChild pre code)
+    (.appendChild parent pre)))
 
 (defn result-for [claim]
   (get (:results @state) (:id claim)

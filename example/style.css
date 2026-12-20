@@ -36,8 +36,16 @@ button:disabled { cursor: wait; opacity: 0.5; }
 .badge.failed { color: var(--fail); background: #fdecef; }
 .badge.not-run { color: var(--muted); background: #edf0f5; }
 pre { overflow: auto; margin: 0; padding: 16px; border: 1px solid #25324a; border-radius: 8px; color: #e7edf8; background: #111a2c; font: 0.82rem/1.6 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-pre.answer { border-color: #c8e6da; color: #103f32; background: #f0faf6; }
+pre.answer { border-color: #2d5b50; color: #e7edf8; background: #102a26; }
 pre.trace { color: #dce7ff; background: #172440; }
+.tok-comment { color: #8b98ad; font-style: italic; }
+.tok-string { color: #a5d6a7; }
+.tok-keyword { color: #c792ea; }
+.tok-number { color: #ffcb6b; }
+.tok-literal { color: #ff9cac; }
+.tok-function { color: #82aaff; }
+.tok-symbol { color: #e7edf8; }
+.tok-punctuation { color: #89ddff; }
 .error { min-height: 1.5em; color: var(--fail); white-space: pre-wrap; }
 #summary[data-status="passed"] + p { color: var(--pass); }
 

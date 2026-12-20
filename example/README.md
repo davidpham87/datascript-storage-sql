@@ -4,9 +4,9 @@ This browser application runs the ten `testing` claims from `test/datascript/sto
 
 Each claim uses a fresh `:memory:` database. The page shows:
 
-- the evaluated ClojureScript form;
-- the value returned to the REPL-style runner;
-- every intercepted `make`, `execute!`, `store-impl`, `restore-impl`, `list-impl`, and `delete-impl` call, including its answer;
+- the evaluated ClojureScript form with syntax coloring;
+- the value returned to the REPL-style runner, also syntax-colored;
+- every intercepted `make`, `execute!`, `store-impl`, `restore-impl`, `list-impl`, and `delete-impl` call, including its answer and syntax-colored trace;
 - an independent pass/fail verification.
 
 Calls are also logged to the browser console with a `[storage]` prefix. SQLite connection return values are summarized as `{:sqlite-db ":memory:"}` in the trace; top-level answers are printed in full.

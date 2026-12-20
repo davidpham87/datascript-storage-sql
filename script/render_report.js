@@ -1,3 +1,5 @@
+const { highlightClojure } = require('../example/highlight.js');
+
 function escapeHtml(value) {
   return String(value)
     .replaceAll('&', '&amp;')
@@ -70,11 +72,11 @@ function renderHtml(report) {
         <span class="badge">${escapeHtml(claim.status)}</span>
       </div>
       <h3>Evaluated code</h3>
-      <pre><code>${escapeHtml(claim.code)}</code></pre>
+      <pre><code>${highlightClojure(claim.code)}</code></pre>
       <h3>REPL answer</h3>
-      <pre class="answer"><code>${escapeHtml(claim.answer)}</code></pre>
+      <pre class="answer"><code>${highlightClojure(claim.answer)}</code></pre>
       <h3>Function-call trace</h3>
-      <pre class="trace"><code>${escapeHtml(traceText(claim.trace))}</code></pre>
+      <pre class="trace"><code>${highlightClojure(traceText(claim.trace))}</code></pre>
     </article>`).join('\n\n');
 
   return `<!doctype html>
@@ -107,8 +109,16 @@ function renderHtml(report) {
     .passed .badge { color: var(--pass); background: #e4f5ee; }
     .failed .badge { color: var(--fail); background: #fdecef; }
     pre { overflow: auto; margin: 0; padding: 16px; border-radius: 8px; color: #e7edf8; background: #111a2c; font: 0.82rem/1.6 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-    pre.answer { color: #103f32; background: #eaf7f1; }
+    pre.answer { color: #e7edf8; background: #102a26; }
     pre.trace { background: #172440; }
+    .tok-comment { color: #8b98ad; font-style: italic; }
+    .tok-string { color: #a5d6a7; }
+    .tok-keyword { color: #c792ea; }
+    .tok-number { color: #ffcb6b; }
+    .tok-literal { color: #ff9cac; }
+    .tok-function { color: #82aaff; }
+    .tok-symbol { color: #e7edf8; }
+    .tok-punctuation { color: #89ddff; }
     code { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; }
     footer { margin-top: 32px; color: var(--muted); font-size: 0.9rem; }
     @media (max-width: 600px) { .claim-heading { align-items: flex-start; flex-direction: column; } }
