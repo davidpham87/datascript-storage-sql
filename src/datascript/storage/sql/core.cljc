@@ -301,8 +301,8 @@
    (defrecord Pool [*atom ^Lock lock ^Condition condition ^DataSource datasource opts]
      AutoCloseable
      (close [_]
-       (let [[{:keys [taken free]} _] (swap-vals! *atom #(-> % (update :taken empty) (update :idle empty)))]
-         (doseq [conn (concat free taken)]
+       (let [[{:keys [taken idle]} _] (swap-vals! *atom #(-> % (update :taken empty) (update :idle empty)))]
+         (doseq [conn (concat idle taken)]
            (try
              (.close ^Connection conn)
              (catch Exception e
