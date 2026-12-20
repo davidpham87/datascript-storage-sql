@@ -1,4 +1,4 @@
-{:source-paths ["src" "dev" "test"]
+{:source-paths ["src" "dev" "test" "example/src"]
  :dependencies
  [[datascript "1.7.3"]
   [org.clojure/tools.namespace "1.4.4"]]
@@ -11,6 +11,12 @@
    :compiler-options {:externs ["externs/sqlite-wasm.js"]}
    :devtools {:http-root "public"
               :http-port 8080}}
+  :example
+  {:target :browser
+   :output-dir "example/js"
+   :asset-path "./js"
+   :modules {:main {:init-fn datascript-storage-sql.example/init}}
+   :compiler-options {:externs ["externs/sqlite-wasm.js"]}}
   :test
   {:target :node-test
    :output-to "out/node-tests.js"

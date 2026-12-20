@@ -155,7 +155,16 @@ npm run test:cljs
 
 # Browser demo E2E test
 npm run test:demo
+
+# Interactive claims, E2E verification, and report generation
+npx puppeteer browsers install chrome
+npm run test:example
+
+# Serve the interactive example on loopback
+npm run start:example
 ```
+
+The interactive example covers each CLJS test claim and displays the evaluated code, REPL answer, and function-call trace. See [the example guide](example/README.md) and [the generated test report](docs/test-report.md). The GitHub Pages workflow publishes the report and app at `https://davidpham87.github.io/datascript-storage-sql/` after the documentation workflow runs on `main`.
 
 ## License
 
