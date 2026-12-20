@@ -1,15 +1,15 @@
 {:deps
- {org.clojure/clojure   {:mvn/version "1.11.1"}
-  datascript/datascript {:mvn/version "1.5.4"}}
+ {org.clojure/clojure   {:mvn/version "1.12.8"}
+  datascript/datascript {:mvn/version "1.8.1"}}
  :aliases
  {:dev
   {:extra-paths ["dev"]
    :extra-deps
-   {org.clojure/tools.namespace {:mvn/version "1.4.4"}}}
+   {org.clojure/tools.namespace {:mvn/version "1.5.1"}}}
   :test
   {:extra-paths ["test"]
    :extra-deps
-   {com.h2database/h2           {:mvn/version "2.2.220"}
-    com.mysql/mysql-connector-j {:mvn/version "8.1.0"}
-    org.postgresql/postgresql   {:mvn/version "42.6.0"}
-    org.xerial/sqlite-jdbc      {:mvn/version "3.42.0.0"}}}}}
+   {com.h2database/h2           {:mvn/version "2.5.252"}
+    com.mysql/mysql-connector-j {:mvn/version "26.10.0"}
+    org.postgresql/postgresql   {:mvn/version "42.7.15"}
+    org.xerial/sqlite-jdbc      {:mvn/version "3.55.0.0"}}}}}

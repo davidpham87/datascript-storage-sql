@@ -1,7 +1,7 @@
 {:source-paths ["src" "dev" "test"]
  :dependencies
- [[datascript "1.7.3"]
-  [org.clojure/tools.namespace "1.4.4"]]
+ [[datascript "1.8.1"]
+  [org.clojure/tools.namespace "1.5.1"]]
  :builds
  {:app
   {:target :browser

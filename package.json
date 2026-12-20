@@ -10,11 +10,11 @@
     "build:demo": "npm run setup:wasm && shadow-cljs release app"
   },
   "devDependencies": {
-    "shadow-cljs": "2.28.4"
+    "shadow-cljs": "3.6.0"
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
-    "puppeteer": "^24.33.1",
-    "serve-handler": "^6.1.6"
+    "puppeteer": "^26.3.0",
+    "serve-handler": "^6.1.8"
   }
 }
