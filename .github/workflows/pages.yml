@@ -68,7 +68,7 @@ jobs:
           mkdir -p _site/example
           cp docs/index.html docs/test-report.md docs/test-report.json _site/
           cp -R docs/blog _site/blog
-          cp example/index.html example/style.css example/README.md _site/example/
+          cp example/index.html example/style.css example/highlight.js example/README.md _site/example/
           cp -R example/js example/wasm _site/example/
           touch _site/.nojekyll
 

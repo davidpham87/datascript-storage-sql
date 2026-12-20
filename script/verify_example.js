@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const puppeteer = require('puppeteer');
+const { highlightClojure } = require('../example/highlight.js');
 const { createExampleServer } = require('./example_server');
 const { renderHtml, renderMarkdown } = require('./render_report');
 
@@ -18,6 +19,11 @@ function close(server) {
 }
 
 async function verify() {
+  const safetyCheck = highlightClojure('(identity "<script>")');
+  if (safetyCheck.includes('<script>') || !safetyCheck.includes('tok-string')) {
+    throw new Error('Syntax highlighter escaping check failed');
+  }
+
   const server = createExampleServer();
   let browser;
   const pageErrors = [];
@@ -70,12 +76,23 @@ async function verify() {
       return ['passed', 'failed'].includes(document.getElementById('summary').dataset.status);
     }, { timeout: 30000 });
 
+    const tokenCount = await page.$$eval('#claims pre code span[class^="tok-"]', nodes => nodes.length);
+    if (tokenCount === 0) {
+      throw new Error('No syntax token spans found in interactive HTML');
+    }
+
     const report = await page.evaluate(() => window.datascriptStorageSqlExample.getReport());
+    const html = renderHtml(report);
+    if (!html.includes('class="tok-')) {
+      throw new Error('No syntax token spans found in generated HTML');
+    }
+
     const docs = path.join(root, 'docs');
     fs.mkdirSync(docs, { recursive: true });
     fs.writeFileSync(path.join(docs, 'test-report.json'), `${JSON.stringify(report, null, 2)}\n`);
     fs.writeFileSync(path.join(docs, 'test-report.md'), renderMarkdown(report));
-    fs.writeFileSync(path.join(docs, 'index.html'), renderHtml(report));
+    fs.writeFileSync(path.join(docs, 'index.html'), html);
+    console.log(`Syntax highlighting: ${tokenCount} token spans in interactive HTML.`);
 
     for (const claim of report.claims) {
       console.log(`${claim.status.toUpperCase()} ${claim.id}: ${claim.trace.length} traced calls`);
