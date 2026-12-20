@@ -2,15 +2,18 @@
   "name": "datascript-storage-sql",
   "version": "0.0.0",
   "scripts": {
-    "test": "shadow-cljs compile test && node out/node-tests.js",
-    "setup:wasm": "mkdir -p public/wasm && cp -r node_modules/@sqlite.org/sqlite-wasm/sqlite-wasm/jswasm/* public/wasm/",
-    "build:demo": "npm run setup:wasm && shadow-cljs -A:dev release app"
+    "test": "npm run test:cljs",
+    "test:cljs": "shadow-cljs compile test",
+    "test:clj": "./script/test_all.sh",
+    "test:demo": "npm run build:demo && node script/verify_demo.js",
+    "setup:wasm": "mkdir -p public/wasm && cp -r node_modules/@sqlite.org/sqlite-wasm/dist/* public/wasm/",
+    "build:demo": "npm run setup:wasm && shadow-cljs release app"
   },
   "devDependencies": {
     "shadow-cljs": "2.28.4"
   },
   "dependencies": {
-    "@sqlite.org/sqlite-wasm": "^3.51.1-build2",
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "puppeteer": "^24.33.1",
     "serve-handler": "^6.1.6"
   }

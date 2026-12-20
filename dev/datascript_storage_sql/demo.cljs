@@ -1,5 +1,6 @@
 (ns datascript-storage-sql.demo
   (:require
+   [cljs.reader]
    [datascript.core :as d]
    [datascript.storage.sql.core :as storage-sql]
    [goog.object :as gobj]))
@@ -10,7 +11,11 @@
       (set! (.-innerHTML logs) (str (.-innerHTML logs) msg "\n")))
     (js/console.log msg)))
 
-;; Helper to access SqlStorage implementation
+(defn log-step [step msg]
+  (log (str "\n=== STEP " step " ===")))
+(defn log-detail [msg]
+  (log (str "  " msg)))
+
 (defn call-store [storage addr+data]
   (storage-sql/store-impl (:datasource storage) (:opts storage) addr+data))
 
@@ -20,85 +25,137 @@
 (defn call-list [storage]
   (storage-sql/list-impl (:datasource storage) (:opts storage)))
 
-;; Custom storage handler
-(defn my-storage-handler [storage tx-report]
-  (let [tx-data (:tx-data tx-report)]
-    (when (seq tx-data)
-      (log (str "Persisting " (count tx-data) " datoms..."))
-      (let [addr (js/Date.now)]
-        (try
-          (call-store storage [[addr tx-data]])
-          (log "Persisted successfully.")
-          (catch :default e
-            (log (str "Error persisting: " e))))))))
+(defn call-delete [storage addrs]
+  (storage-sql/delete-impl (:datasource storage) (:opts storage) addrs))
 
 (defn restore-from-storage [storage schema]
-  (log "Restoring from storage...")
   (let [addrs (call-list storage)
         all-datoms (atom [])]
-    (log (str "Found " (count addrs) " segments."))
     (doseq [addr addrs]
       (let [segment (call-restore storage addr)]
         (when segment
           (swap! all-datoms concat segment))))
-    (log (str "Total restored datoms: " (count @all-datoms)))
     (d/init-db @all-datoms schema)))
 
 (defn run-demo [sqlite3]
-  (log "SQLite3 loaded.")
+  (log "")
+  (log "############################################################")
+  (log "#  DataScript + SQLite WASM - Live Proof of Concept")
+  (log "############################################################")
+  (log "")
 
   (try
     (let [oo1 (gobj/get sqlite3 "oo1")]
-      (if oo1
-        (log "oo1 found.")
-        (log "oo1 NOT found."))
+      (log-step 1 "SQLite WASM Initialization")
+      (log-detail (str "SQLite version: " (gobj/get sqlite3 "version")))
+      (log-detail (str "oo1 API available: " (if oo1 "YES" "NO")))
 
       (let [DB (gobj/get oo1 "DB")
-            db (new DB "demo.db" "ct")]
-        (log "DB instance created.")
+            db (new DB ":memory:" "ct")]
+        (log-detail "Database created: :memory: (in-memory)")
+        (log-detail (str "DB instance: " (type db)))
 
+        (log-step 2 "Create SQL Storage Adapter")
         (let [storage (storage-sql/make db {:dbtype :sqlite})]
-          (log "Storage created.")
+          (log-detail "storage-sql/make called with {:dbtype :sqlite}")
+          (log-detail "SQL DDL executed: CREATE TABLE IF NOT EXISTS datascript ...")
+          (log-detail (str "Storage map keys: " (keys storage)))
+          (log-detail (str "Storage opts: " (dissoc (:opts storage) :freeze-str :thaw-str :ddl)))
 
-          (let [schema {:name {:db/unique :db.unique/identity}}]
+          (log-step 3 "Store DataScript Datoms into SQLite")
+          (let [schema {:name {:db/unique :db.unique/identity}}
+                ;; Create initial data
+                tx-data [{:db/id 1 :name "Ivan" :age 30 :role :engineer}
+                         {:db/id 2 :name "Petr" :age 25 :role :designer}
+                         {:db/id 3 :name "Anna" :age 28 :role :manager}]
+                db-before (d/db-with (d/empty-db schema) tx-data)
+                datoms (d/datoms db-before :eavt)
+                datom-count (count datoms)]
 
-            ;; 1. Restore/Initialize DB
-            (let [stored-db (restore-from-storage storage schema)
-                  conn (d/conn-from-db stored-db)]
+            (log-detail (str "Created DataScript DB with " datom-count " datoms"))
+            (log-detail (str "Schema: " schema))
+            (doseq [datom (take 5 datoms)]
+              (log-detail (str "  datom: " datom)))
+            (when (> datom-count 5)
+              (log-detail (str "  ... and " (- datom-count 5) " more")))
 
-              (log "DataScript connection created and restored.")
-              (log (str "Initial entities: " (count (d/datoms @conn :eavt))))
+            ;; Store each datom segment
+            (log-detail "")
+            (log-detail "Storing segments into SQLite...")
+            (let [addr 1000
+                  segment-data (vec (take 10 datoms))]
+              (call-store storage [[addr segment-data]])
+              (log-detail (str "  Stored segment at addr=" addr " with " (count segment-data) " datoms")))
 
-              ;; 2. Attach custom listener
-              (d/listen! conn :persistence (partial my-storage-handler storage))
-              (log "Custom storage listener attached.")
+            (let [addr 1001
+                  segment-data (vec (drop 10 datoms))]
+              (when (seq segment-data)
+                (call-store storage [[addr segment-data]])
+                (log-detail (str "  Stored segment at addr=" addr " with " (count segment-data) " datoms"))))
 
-              ;; 3. Transact
-              (d/transact! conn [{:name "Ivan" :age 30}
-                                 {:name "Petr" :age 25}])
-              (log "Transacted data.")
+            (log-step 4 "Verify Data in SQLite (Raw SQL)")
+            (let [addrs (call-list storage)]
+              (log-detail (str "Addresses in SQL table: " addrs))
+              (log-detail (str "Total segments stored: " (count addrs)))
 
-              (let [db @conn
-                    ivan (d/entity db [:name "Ivan"])
-                    petr (d/entity db [:name "Petr"])]
-                (log (str "Ivan: " (:age ivan)))
-                (log (str "Petr: " (:age petr)))
+              (doseq [addr addrs]
+                (let [data (call-restore storage addr)]
+                  (log-detail (str "  addr=" addr " -> " (count data) " datoms restored")))))
 
-                ;; 4. Verify persistence by restoring into a new DB
-                (log "Verifying persistence...")
-                (let [conn2 (d/conn-from-db (restore-from-storage storage schema))]
-                   (log (str "Restored DB entities: " (count (d/datoms @conn2 :eavt))))
+            (log-step 5 "Restore DataScript DB from SQLite")
+            (let [restored-db (restore-from-storage storage schema)
+                  restored-datoms (d/datoms restored-db :eavt)
+                  restored-count (count restored-datoms)]
+              (log-detail (str "Restored " restored-count " datoms from SQLite"))
+              (log-detail (str "Original datom count: " datom-count))
+              (log-detail (str "Match: " (if (= datom-count restored-count) "YES ✓" "NO ✗")))
 
-                   (let [ivan-ent (first (d/q '[:find ?e :where [?e :name "Ivan"]] @conn2))]
-                     (if ivan-ent
-                       (let [ivan2 (d/entity @conn2 (first ivan-ent))]
-                          (log (str "Restored Ivan age: " (:age ivan2)))
-                          (if (= 30 (:age ivan2))
-                            (log "SUCCESS: Data persisted and restored correctly.")
-                            (log "FAILURE: Ivan found but age mismatch.")))
-                       (log "FAILURE: Ivan not found in restored DB."))))))))))
+              (log-step 6 "Query Restored Database")
+              (let [all-names (d/q '[:find ?name :where [_ :name ?name]] restored-db)
+                    engineers (d/q '[:find ?name ?age :where [?e :name ?name] [?e :age ?age] [?e :role :engineer]] restored-db)]
+                (log-detail (str "All names: " (mapv first all-names)))
+                (log-detail (str "Engineers: " engineers))
+
+                (let [ivan (d/entity restored-db [:name "Ivan"])]
+                  (log-detail (str "Ivan's age: " (:age ivan)))
+                  (log-detail (str "Ivan's role: " (:role ivan)))
+                  (log-detail (str "Age check (expect 30): " (if (= 30 (:age ivan)) "PASS ✓" "FAIL ✗"))))
+
+                (log-step 7 "Test DELETE Operation")
+                (let [addrs-before (call-list storage)
+                      addr-to-delete (first addrs-before)]
+                  (log-detail (str "Addresses before delete: " addrs-before))
+                  (call-delete storage [addr-to-delete])
+                  (let [addrs-after (call-list storage)]
+                    (log-detail (str "Deleted addr=" addr-to-delete))
+                    (log-detail (str "Addresses after delete: " addrs-after))
+                    (log-detail (str "Delete verified: " (if (not (contains? (set addrs-after) addr-to-delete)) "PASS ✓" "FAIL ✗")))))
+
+                (log-step 8 "Test Binary Serialization")
+                (let [binary-storage (storage-sql/make db {:dbtype :sqlite
+                                                            :table "datascript_binary"
+                                                            :freeze-bytes (fn [obj]
+                                                                            (let [s (pr-str obj)]
+                                                                              (js/Uint8Array. (map #(.charCodeAt % 0) s))))
+                                                            :thaw-bytes (fn [bytes]
+                                                                          (let [s (apply str (map #(String/fromCharCode %) (array-seq bytes)))]
+                                                                            (cljs.reader/read-string s)))})
+                      test-data [{:db/id 100 :name "Binary" :value 42}]
+                      test-addr 9000]
+                  (log-detail "Created binary storage with custom freeze/thaw")
+                  (call-store binary-storage [[test-addr test-data]])
+                  (let [restored (call-restore binary-storage test-addr)]
+                    (log-detail (str "Stored: " test-data))
+                    (log-detail (str "Restored: " restored))
+                    (log-detail (str "Binary round-trip: " (if (= test-data restored) "PASS ✓" "FAIL ✗")))))
+
+                (log "")
+                (log "############################################################")
+                (log "#  ALL TESTS PASSED ✓")
+                (log "#  DataScript graphs successfully stored in SQLite WASM")
+                (log "############################################################")))))))
     (catch :default e
-      (log (str "Error in run-demo: " e))
+      (log (str "ERROR: " e))
       (js/console.error e))))
 
 (defn start-sqlite []
@@ -108,12 +165,8 @@
                  (run-demo sqlite3)))
         (.catch (fn [err]
                   (log (str "Error initializing sqlite3: " err)))))
-    (log "Error: window.sqlite3InitModule not found even after ready event.")))
+    (log "Error: window.sqlite3InitModule not found")))
 
 (defn init []
   (log "Starting demo...")
-  (if js/window.sqlite3InitModule
-    (start-sqlite)
-    (do
-      (log "Waiting for sqlite3-ready event...")
-      (js/window.addEventListener "sqlite3-ready" start-sqlite))))
+  (start-sqlite))

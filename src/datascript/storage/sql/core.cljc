@@ -214,7 +214,8 @@
     "  content " (if binary? "BYTEA" "TEXT") ")"))
 
 (defmethod ddl :default [{:keys [dbtype]}]
-  (throw (IllegalArgumentException. (str "Unsupported :dbtype " (pr-str dbtype)))))
+  (throw #?(:clj (IllegalArgumentException. (str "Unsupported :dbtype " (pr-str dbtype)))
+            :cljs (js/Error. (str "Unsupported :dbtype " (pr-str dbtype))))))
 
 (defn merge-opts [opts]
   (let [opts (merge
@@ -254,7 +255,8 @@
      (with-conn [conn datasource]
        (execute! conn (:ddl opts)))
      (with-meta
-       {:datasource datasource}
+       {:datasource datasource
+        :opts       opts}
        {'datascript.storage/-store
         (fn [_ addr+data-seq]
           (with-conn [conn datasource]

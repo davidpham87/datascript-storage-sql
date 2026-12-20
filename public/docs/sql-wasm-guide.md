@@ -9,7 +9,7 @@ You need to add `@sqlite.org/sqlite-wasm` to your `package.json`:
 ```json
 {
   "dependencies": {
-    "@sqlite.org/sqlite-wasm": "^3.51.1"
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1"
   }
 }
 ```
@@ -18,21 +18,23 @@ You need to add `@sqlite.org/sqlite-wasm` to your `package.json`:
 
 SQLite WASM relies on `.wasm` files that must be served by your web server. Due to build tool (like `shadow-cljs`) compatibility issues with ES modules containing private fields, it is recommended to treat the WASM library as a static asset rather than bundling it directly.
 
-1.  **Copy WASM assets**: You need to copy the `jswasm` directory from `node_modules/@sqlite.org/sqlite-wasm/sqlite-wasm/` to your public assets directory (e.g., `public/wasm`).
+1.  **Copy WASM assets**: Copy the `dist` directory from `node_modules/@sqlite.org/sqlite-wasm/` to your public assets directory (e.g., `public/wasm`).
 
     You can add a script to your `package.json` to automate this:
 
     ```json
     "scripts": {
-      "setup:wasm": "mkdir -p public/wasm && cp -r node_modules/@sqlite.org/sqlite-wasm/sqlite-wasm/jswasm/* public/wasm/"
+      "setup:wasm": "mkdir -p public/wasm && cp -r node_modules/@sqlite.org/sqlite-wasm/dist/* public/wasm/"
     }
     ```
 
-2.  **Load the script**: In your HTML file, you can load the SQLite initialization script or import it.
+2.  **Load the script**: In your HTML file, load the SQLite initialization module:
 
     ```html
-    <!-- Example if serving statically -->
-    <script src="wasm/sqlite3.js"></script>
+    <script type="module">
+      import sqlite3InitModule from './wasm/index.mjs';
+      window.sqlite3InitModule = sqlite3InitModule;
+    </script>
     ```
 
 ## Initialization in ClojureScript

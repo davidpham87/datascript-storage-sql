@@ -17,15 +17,14 @@
     <div id="logs" class="log"></div>
 
     <script type="module">
-        import sqlite3InitModule from './wasm/sqlite3.mjs';
+        import sqlite3InitModule from './wasm/index.mjs';
         window.sqlite3InitModule = sqlite3InitModule;
-
-        // Dispatch an event so CLJS knows it's ready, or CLJS can just poll/wait.
-        // But since we control the load order (script is module, main.js is likely loaded after or we can defer),
-        // we'll see. Ideally we'd trigger the CLJS init from here or vice versa.
-        // For now, exposing it globally is enough for CLJS to pick it up.
-        console.log("SQLite3 Init Module loaded to window.sqlite3InitModule");
+        console.log("SQLite3 Init Module loaded");
+        
+        // Load the CLJS app after sqlite3 is ready
+        const script = document.createElement('script');
+        script.src = '/js/main.js';
+        document.body.appendChild(script);
     </script>
-    <script src="/js/main.js"></script>
   </body>
 </html>

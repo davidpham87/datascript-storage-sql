@@ -1,4 +1,4 @@
-name: Build and deploy
+name: Build, test, and deploy
 
 on:
   push:
@@ -9,12 +9,83 @@ on:
     paths:
       - 'src/**'
       - 'test/**'
-      - 'test_projects/**'
+      - 'dev/**'
+      - 'script/**'
+      - '.github/workflows/**'
       - project.clj
       - deps.edn
+      - shadow-cljs.edn
+      - package.json
+      - package-lock.json
 
-jobs:  
+jobs:
+  test-jvm:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Clojure
+        uses: DeLaGuardo/setup-clojure@10.0
+        with:
+          cli: 1.11.1.1200
+          lein: latest
+
+      - name: Run JVM tests (H2, SQLite, Pool)
+        run: |
+          clojure -M:test -e "
+          (require 'datascript.storage.sql.test-h2)
+          (require 'datascript.storage.sql.test-sqlite)
+          (require 'datascript.storage.sql.test-pool)
+          (clojure.test/run-tests 'datascript.storage.sql.test-h2 'datascript.storage.sql.test-sqlite 'datascript.storage.sql.test-pool)
+          "
+
+  test-cljs:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Clojure
+        uses: DeLaGuardo/setup-clojure@10.0
+        with:
+          cli: 1.11.1.1200
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run CLJS tests
+        run: npm run test:cljs
+
+  test-demo:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Clojure
+        uses: DeLaGuardo/setup-clojure@10.0
+        with:
+          cli: 1.11.1.1200
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Puppeteer Chromium
+        run: npx puppeteer browsers install chrome
+
+      - name: Build and verify demo
+        run: npm run test:demo
+
   build:
+    needs: [test-jvm, test-cljs]
     runs-on: ubuntu-22.04
 
     env:
@@ -32,8 +103,7 @@ jobs:
         uses: DeLaGuardo/setup-clojure@10.0
         with:
           cli: 1.11.1.1200
-      
-      # - run: ./script/test.sh
+          lein: latest
 
       - if: ${{ startsWith(github.ref, 'refs/tags/') }}
         name: Set version
@@ -44,8 +114,7 @@ jobs:
 
       - if: ${{ startsWith(github.ref, 'refs/tags/') }}
         name: Deploy to Clojars
-        run: |
-          lein deploy clojars
+        run: lein deploy clojars
 
       - uses: actions/upload-artifact@v3
         with:
