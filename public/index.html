@@ -17,7 +17,7 @@
     <div id="logs" class="log"></div>
 
     <script type="module">
-        import sqlite3InitModule from './wasm/sqlite3.mjs';
+        import sqlite3InitModule from './wasm/index.mjs';
         window.sqlite3InitModule = sqlite3InitModule;
 
         // Dispatch an event so CLJS knows it's ready, or CLJS can just poll/wait.
