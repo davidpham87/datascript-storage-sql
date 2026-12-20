@@ -21,8 +21,9 @@ on:
 jobs:
   test-jvm:
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Setup Clojure
         uses: DeLaGuardo/setup-clojure@10.0
@@ -30,19 +31,31 @@ jobs:
           cli: 1.11.1.1200
           lein: latest
 
-      - name: Run JVM tests (H2, SQLite, Pool)
+      - name: Run JVM tests (H2, SQLite)
         run: |
           clojure -M:test -e "
           (require 'datascript.storage.sql.test-h2)
           (require 'datascript.storage.sql.test-sqlite)
+          (let [result (clojure.test/run-tests 'datascript.storage.sql.test-h2 'datascript.storage.sql.test-sqlite)]
+            (when (pos? (+ (:fail result) (:error result)))
+              (System/exit 1)))
+          "
+
+      - name: Run Pool test (with timeout)
+        timeout-minutes: 5
+        run: |
+          clojure -M:test -e "
           (require 'datascript.storage.sql.test-pool)
-          (clojure.test/run-tests 'datascript.storage.sql.test-h2 'datascript.storage.sql.test-sqlite 'datascript.storage.sql.test-pool)
+          (let [result (clojure.test/run-tests 'datascript.storage.sql.test-pool)]
+            (when (pos? (+ (:fail result) (:error result)))
+              (System/exit 1)))
           "
 
   test-cljs:
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -62,8 +75,9 @@ jobs:
 
   test-demo:
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -81,18 +95,24 @@ jobs:
       - name: Install Puppeteer Chromium
         run: npx puppeteer browsers install chrome
 
+      - name: Install Chrome dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libatk1.0-0 libatk-bridge2.0-0 libcups2 libxkbcommon0 libatspi2.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2
+
       - name: Build and verify demo
         run: npm run test:demo
 
   build:
-    needs: [test-jvm, test-cljs]
+    needs: [test-jvm, test-cljs, test-demo]
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
 
     env:
       CLOJARS_TOKEN: ${{ secrets.CLOJARS_DEPLOY_TOKEN }}
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - run: |
           echo "JAVA_HOME=$JAVA_HOME_11_X64" >> $GITHUB_ENV
@@ -116,7 +136,7 @@ jobs:
         name: Deploy to Clojars
         run: lein deploy clojars
 
-      - uses: actions/upload-artifact@v3
+      - uses: actions/upload-artifact@v4
         with:
           name: jar
           path: 'target/*.jar'

@@ -7,7 +7,8 @@
     "test:clj": "./script/test_all.sh",
     "test:demo": "npm run build:demo && node script/verify_demo.js",
     "setup:wasm": "mkdir -p public/wasm && cp -r node_modules/@sqlite.org/sqlite-wasm/dist/* public/wasm/",
-    "build:demo": "npm run setup:wasm && shadow-cljs release app"
+    "build:demo": "npm run setup:wasm && shadow-cljs compile app",
+    "build:demo:release": "npm run setup:wasm && shadow-cljs release app"
   },
   "devDependencies": {
     "shadow-cljs": "2.28.4"

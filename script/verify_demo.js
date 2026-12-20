@@ -9,33 +9,31 @@ const server = http.createServer((request, response) => {
     headers: [
       {
         source: '**/*.wasm',
-        headers: [{
-          key: 'Cross-Origin-Embedder-Policy',
-          value: 'require-corp'
-        }, {
-          key: 'Cross-Origin-Opener-Policy',
-          value: 'same-origin'
-        }]
+        headers: [
+          { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' }
+        ]
       },
       {
         source: '**/*.js',
-        headers: [{
-            key: 'Cross-Origin-Embedder-Policy',
-            value: 'require-corp'
-        }, {
-            key: 'Cross-Origin-Opener-Policy',
-            value: 'same-origin'
-        }]
+        headers: [
+          { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' }
+        ]
       },
       {
-          source: '**/*.html',
-          headers: [{
-              key: 'Cross-Origin-Embedder-Policy',
-              value: 'require-corp'
-          }, {
-              key: 'Cross-Origin-Opener-Policy',
-              value: 'same-origin'
-          }]
+        source: '**/*.mjs',
+        headers: [
+          { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' }
+        ]
+      },
+      {
+        source: '**/*.html',
+        headers: [
+          { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' }
+        ]
       }
     ]
   });
@@ -68,17 +66,21 @@ server.listen(PORT, async () => {
     // Go to the page
     await page.goto(`http://localhost:${PORT}`, { waitUntil: 'domcontentloaded' });
 
-    // Wait for the success message in the logs div or console
+    // Wait for the success message in the logs div
     try {
-        await page.waitForFunction(
-            () => document.getElementById('logs').innerText.includes('SUCCESS: Data persisted and restored correctly.'),
-            { timeout: 30000 }
-        );
-        console.log('TEST PASSED: Success message found.');
+      await page.waitForFunction(
+        () => {
+          const el = document.getElementById('logs');
+          return el && el.innerText.includes('ALL TESTS PASSED');
+        },
+        { timeout: 30000 }
+      );
+      console.log('TEST PASSED: All tests passed message found.');
     } catch (e) {
-        console.error('TEST FAILED: Success message not found within timeout.');
-        // console.log('Current logs:', await page.$eval('#logs', el => el.innerText)); // optional
-        process.exit(1);
+      console.error('TEST FAILED: Success message not found within timeout.');
+      const logs = await page.$eval('#logs', el => el.innerText).catch(() => 'Could not read logs');
+      console.error('Current logs:', logs);
+      process.exit(1);
     }
 
   } catch (error) {
