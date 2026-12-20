@@ -1,0 +1,407 @@
+/* ============================================================
+   LaTeX-inspired CSS for technical blog posts
+   Inspired by LaTeX.css (https://latex.now.sh/)
+   ============================================================ */
+
+:root {
+  --body-font: "Computer Modern", "Latin Modern Roman", "CMU Serif", Georgia, "Times New Roman", serif;
+  --mono-font: "Computer Modern Typewriter", "Latin Modern Mono", "CMU Typewriter Text", "Courier New", monospace;
+  --sans-font: "Computer Modern Sans", "Latin Modern Sans", "CMU Sans Serif", -apple-system, sans-serif;
+  --text-color: #1a1a1a;
+  --bg-color: #fdfdfd;
+  --link-color: #0b5cad;
+  --link-hover: #083d73;
+  --code-bg: #f5f5f5;
+  --code-border: #e0e0e0;
+  --blockquote-border: #d0d0d0;
+  --hr-color: #ccc;
+  --success-color: #1a7f37;
+  --error-color: #cf222e;
+  --warning-color: #9a6700;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+body {
+  font-family: var(--body-font);
+  color: var(--text-color);
+  background-color: var(--bg-color);
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+  counter-reset: section subsection figure table listing;
+}
+
+/* ---------- Typography ---------- */
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--body-font);
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 2em;
+  margin-bottom: 0.5em;
+}
+
+h1 {
+  font-size: 2.2rem;
+  text-align: center;
+  margin-top: 1em;
+  margin-bottom: 0.3em;
+  counter-reset: section;
+}
+
+h2 {
+  font-size: 1.6rem;
+  counter-increment: section;
+  counter-reset: subsection;
+  border-bottom: 1px solid var(--hr-color);
+  padding-bottom: 0.2em;
+}
+
+h2::before {
+  content: counter(section) ". ";
+}
+
+h3 {
+  font-size: 1.25rem;
+  counter-increment: subsection;
+}
+
+h3::before {
+  content: counter(section) "." counter(subsection) ". ";
+}
+
+h4 {
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 0.8em 0;
+  text-align: justify;
+  hyphens: auto;
+}
+
+/* ---------- Author / Date ---------- */
+
+.author, .date {
+  text-align: center;
+  font-style: italic;
+  color: #555;
+  margin: 0.3em 0;
+}
+
+.abstract {
+  margin: 2em 2em;
+  padding: 1em 1.5em;
+  border: 1px solid var(--hr-color);
+  border-radius: 4px;
+  font-size: 0.95rem;
+  background: #fafafa;
+}
+
+.abstract::before {
+  content: "Abstract";
+  display: block;
+  font-weight: bold;
+  font-variant: small-caps;
+  text-align: center;
+  margin-bottom: 0.5em;
+}
+
+/* ---------- Links ---------- */
+
+a {
+  color: var(--link-color);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+
+/* ---------- Code ---------- */
+
+code, pre, kbd, samp {
+  font-family: var(--mono-font);
+  font-size: 0.88em;
+}
+
+code {
+  background: var(--code-bg);
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  border: 1px solid var(--code-border);
+}
+
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 4px;
+  padding: 1em 1.2em;
+  overflow-x: auto;
+  line-height: 1.45;
+  margin: 1.2em 0;
+  counter-increment: listing;
+}
+
+pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+/* Code block with caption */
+.listing {
+  margin: 1.5em 0;
+}
+
+.listing::before {
+  content: "Listing " counter(listing) ": ";
+  font-weight: bold;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.listing figcaption {
+  font-size: 0.85rem;
+  color: #555;
+  margin-bottom: 0.3em;
+}
+
+/* ---------- Console / Terminal output ---------- */
+
+.console {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  border: 1px solid #333;
+  border-radius: 6px;
+  padding: 1em 1.2em;
+  overflow-x: auto;
+  font-family: var(--mono-font);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  margin: 1.2em 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.console .success { color: #4ec9b0; }
+.console .error { color: #f14c4c; }
+.console .warning { color: #dcdcaa; }
+.console .sql { color: #569cd6; }
+.console .step { color: #c586c0; font-weight: bold; }
+.console .comment { color: #6a9955; }
+.console .highlight { color: #ce9178; }
+
+/* ---------- Blockquotes ---------- */
+
+blockquote {
+  margin: 1.2em 0;
+  padding: 0.5em 1.2em;
+  border-left: 4px solid var(--blockquote-border);
+  color: #555;
+  font-style: italic;
+}
+
+/* ---------- Lists ---------- */
+
+ul, ol {
+  padding-left: 1.8em;
+  margin: 0.8em 0;
+}
+
+li {
+  margin: 0.3em 0;
+}
+
+/* ---------- Tables ---------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5em 0;
+  font-size: 0.92rem;
+  counter-increment: table;
+}
+
+th, td {
+  padding: 0.5em 0.8em;
+  border: 1px solid var(--code-border);
+  text-align: left;
+}
+
+th {
+  background: var(--code-bg);
+  font-weight: 700;
+}
+
+tr:nth-child(even) {
+  background: #fafafa;
+}
+
+/* ---------- Figures ---------- */
+
+figure {
+  margin: 2em 0;
+  text-align: center;
+  counter-increment: figure;
+}
+
+figure img {
+  max-width: 100%;
+  border: 1px solid var(--code-border);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+figcaption {
+  margin-top: 0.5em;
+  font-size: 0.88rem;
+  color: #555;
+}
+
+figcaption::before {
+  content: "Figure " counter(figure) ": ";
+  font-weight: bold;
+}
+
+/* ---------- Horizontal rule ---------- */
+
+hr {
+  border: none;
+  border-top: 1px solid var(--hr-color);
+  margin: 2.5em 0;
+}
+
+/* ---------- Callout boxes ---------- */
+
+.callout {
+  padding: 1em 1.2em;
+  border-radius: 6px;
+  margin: 1.5em 0;
+  border-left: 4px solid;
+}
+
+.callout-success {
+  background: #f0fff4;
+  border-color: var(--success-color);
+}
+
+.callout-info {
+  background: #f0f6ff;
+  border-color: var(--link-color);
+}
+
+.callout-warning {
+  background: #fff8f0;
+  border-color: var(--warning-color);
+}
+
+.callout-title {
+  font-weight: bold;
+  margin-bottom: 0.3em;
+}
+
+/* ---------- Badge ---------- */
+
+.badge {
+  display: inline-block;
+  padding: 0.15em 0.5em;
+  border-radius: 3px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  font-family: var(--sans-font);
+}
+
+.badge-success { background: #d4edda; color: #155724; }
+.badge-info { background: #d1ecf1; color: #0c5460; }
+.badge-warning { background: #fff3cd; color: #856404; }
+
+/* ---------- Table of Contents ---------- */
+
+.toc {
+  background: #fafafa;
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  padding: 1em 1.5em;
+  margin: 2em 0;
+}
+
+.toc::before {
+  content: "Contents";
+  display: block;
+  font-weight: bold;
+  font-variant: small-caps;
+  font-size: 1.1rem;
+  margin-bottom: 0.5em;
+}
+
+.toc ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.toc ul ul {
+  padding-left: 1.5em;
+}
+
+.toc a {
+  color: var(--text-color);
+}
+
+/* ---------- Footer ---------- */
+
+footer {
+  margin-top: 4em;
+  padding-top: 1.5em;
+  border-top: 1px solid var(--hr-color);
+  text-align: center;
+  font-size: 0.85rem;
+  color: #777;
+}
+
+/* ---------- Math (basic) ---------- */
+
+.math {
+  font-family: var(--body-font);
+  font-style: italic;
+  text-align: center;
+  margin: 1em 0;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 600px) {
+  body {
+    padding: 1rem 1rem 2rem;
+  }
+  h1 { font-size: 1.8rem; }
+  h2 { font-size: 1.4rem; }
+  pre { font-size: 0.78rem; }
+  .console { font-size: 0.75rem; }
+}
+
+/* ---------- Print ---------- */
+
+@media print {
+  body {
+    max-width: none;
+    font-size: 11pt;
+  }
+  a {
+    color: var(--text-color);
+  }
+  pre, .console {
+    border: 1px solid #999;
+    page-break-inside: avoid;
+  }
+}
