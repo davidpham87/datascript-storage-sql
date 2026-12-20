@@ -1,4 +1,4 @@
-name: Deploy Blog to GitHub Pages
+name: Deploy documentation to GitHub Pages
 
 on:
   push:
@@ -6,8 +6,17 @@ on:
       - main
       - vibe/production-ready-cljs
     paths:
-      - 'docs/blog/**'
+      - 'docs/**'
+      - 'example/**'
+      - 'src/**'
+      - 'test/**'
+      - 'script/example_server.js'
+      - 'script/render_report.js'
+      - 'script/verify_example.js'
       - '.github/workflows/pages.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'shadow-cljs.edn'
   workflow_dispatch:
 
 permissions:
@@ -29,13 +38,47 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Clojure
+        uses: DeLaGuardo/setup-clojure@10.0
+        with:
+          cli: 1.11.1.1200
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Puppeteer Chromium
+        run: npx puppeteer browsers install chrome
+
+      - name: Install Chrome dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libatk1.0-0 libatk-bridge2.0-0 libcups2 libxkbcommon0 libatspi2.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2
+
+      - name: Verify example and generate report
+        run: npm run test:example
+
+      - name: Assemble site
+        run: |
+          rm -rf _site
+          mkdir -p _site/example
+          cp docs/index.html docs/test-report.md docs/test-report.json _site/
+          cp -R docs/blog _site/blog
+          cp example/index.html example/style.css example/README.md _site/example/
+          cp -R example/js example/wasm _site/example/
+          touch _site/.nojekyll
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: docs/blog
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment

@@ -1,0 +1,341 @@
+{
+  "sqliteVersion": "3.55.0",
+  "claims": [
+    {
+      "id": "single-segment",
+      "title": "Store and restore a single segment",
+      "code": "(let [data {:level 0 :keys [[1 :name \"Ivan\" 1]]}]\n  (call-store storage [[1000 data]])\n  (call-restore storage 1000))",
+      "answer": "{:level 0, :keys [[1 :name \"Ivan\" 1]]}",
+      "pass?": true,
+      "status": "passed",
+      "trace": [
+        {
+          "call": "(make db {:dbtype :sqlite})",
+          "answer": "{:dbtype :sqlite, :table \"datascript\", :batch-size 1000}"
+        },
+        {
+          "call": "(execute! \"create table if not exists datascript (addr INTEGER primary key,   content TEXT)\")",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(store-impl storage [[1000 {:level 0, :keys [[1 :name \"Ivan\" 1]]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(restore-impl storage 1000)",
+          "answer": "{:level 0, :keys [[1 :name \"Ivan\" 1]]}"
+        }
+      ]
+    },
+    {
+      "id": "multiple-segments",
+      "title": "Store and restore multiple segments",
+      "code": "(let [segments [[2000 {:level 0, :keys [[1 :name \"Ivan\" 1]]}] [2001 {:level 0, :keys [[2 :name \"Petr\" 2]]}] [2002 {:level 1, :keys [[1 :name \"Ivan\" 1]], :addresses [2000 2001]}]]]\n  (call-store storage segments)\n  (mapv (fn [[addr _]] (call-restore storage addr)) segments))",
+      "answer": "[{:level 0, :keys [[1 :name \"Ivan\" 1]]} {:level 0, :keys [[2 :name \"Petr\" 2]]} {:level 1, :keys [[1 :name \"Ivan\" 1]], :addresses [2000 2001]}]",
+      "pass?": true,
+      "status": "passed",
+      "trace": [
+        {
+          "call": "(make db {:dbtype :sqlite})",
+          "answer": "{:dbtype :sqlite, :table \"datascript\", :batch-size 1000}"
+        },
+        {
+          "call": "(execute! \"create table if not exists datascript (addr INTEGER primary key,   content TEXT)\")",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(store-impl storage [[2000 {:level 0, :keys [[1 :name \"Ivan\" 1]]}] [2001 {:level 0, :keys [[2 :name \"Petr\" 2]]}] [2002 {:level 1, :keys [[1 :name \"Ivan\" 1]], :addresses [2000 2001]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(restore-impl storage 2000)",
+          "answer": "{:level 0, :keys [[1 :name \"Ivan\" 1]]}"
+        },
+        {
+          "call": "(restore-impl storage 2001)",
+          "answer": "{:level 0, :keys [[2 :name \"Petr\" 2]]}"
+        },
+        {
+          "call": "(restore-impl storage 2002)",
+          "answer": "{:level 1, :keys [[1 :name \"Ivan\" 1]], :addresses [2000 2001]}"
+        }
+      ]
+    },
+    {
+      "id": "list-addresses",
+      "title": "List addresses returns all stored addresses",
+      "code": "(doseq [segment [[2000 {:level 0, :keys [[1 :name \"Ivan\" 1]]}] [2001 {:level 0, :keys [[2 :name \"Petr\" 2]]}] [2002 {:level 1, :keys [[1 :name \"Ivan\" 1]], :addresses [2000 2001]}]]]\n  (call-store storage [segment]))\n(sort (call-list storage))",
+      "answer": "(2000 2001 2002)",
+      "pass?": true,
+      "status": "passed",
+      "trace": [
+        {
+          "call": "(make db {:dbtype :sqlite})",
+          "answer": "{:dbtype :sqlite, :table \"datascript\", :batch-size 1000}"
+        },
+        {
+          "call": "(execute! \"create table if not exists datascript (addr INTEGER primary key,   content TEXT)\")",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(store-impl storage [[2000 {:level 0, :keys [[1 :name \"Ivan\" 1]]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(store-impl storage [[2001 {:level 0, :keys [[2 :name \"Petr\" 2]]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(store-impl storage [[2002 {:level 1, :keys [[1 :name \"Ivan\" 1]], :addresses [2000 2001]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(list-impl storage)",
+          "answer": "[2000 2001 2002]"
+        }
+      ]
+    },
+    {
+      "id": "missing-address",
+      "title": "Restore non-existent address returns nil",
+      "code": "(call-restore storage 999999)",
+      "answer": "nil",
+      "pass?": true,
+      "status": "passed",
+      "trace": [
+        {
+          "call": "(make db {:dbtype :sqlite})",
+          "answer": "{:dbtype :sqlite, :table \"datascript\", :batch-size 1000}"
+        },
+        {
+          "call": "(execute! \"create table if not exists datascript (addr INTEGER primary key,   content TEXT)\")",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(restore-impl storage 999999)",
+          "answer": "nil"
+        }
+      ]
+    },
+    {
+      "id": "delete-segments",
+      "title": "Delete removes segments",
+      "code": "(call-store storage [[2000 {:level 0, :keys [[1 :name \"Ivan\" 1]]}] [2001 {:level 0, :keys [[2 :name \"Petr\" 2]]}] [2002 {:level 1, :keys [[1 :name \"Ivan\" 1]], :addresses [2000 2001]}]])\n(let [before (call-list storage)\n      deleted (vec (take 2 before))]\n  (call-delete storage deleted)\n  {:before before\n   :deleted deleted\n   :after (call-list storage)})",
+      "answer": "{:before [2000 2001 2002], :deleted [2000 2001], :after [2002]}",
+      "pass?": true,
+      "status": "passed",
+      "trace": [
+        {
+          "call": "(make db {:dbtype :sqlite})",
+          "answer": "{:dbtype :sqlite, :table \"datascript\", :batch-size 1000}"
+        },
+        {
+          "call": "(execute! \"create table if not exists datascript (addr INTEGER primary key,   content TEXT)\")",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(store-impl storage [[2000 {:level 0, :keys [[1 :name \"Ivan\" 1]]}] [2001 {:level 0, :keys [[2 :name \"Petr\" 2]]}] [2002 {:level 1, :keys [[1 :name \"Ivan\" 1]], :addresses [2000 2001]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(list-impl storage)",
+          "answer": "[2000 2001 2002]"
+        },
+        {
+          "call": "(delete-impl storage [2000 2001])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(list-impl storage)",
+          "answer": "[2002]"
+        }
+      ]
+    },
+    {
+      "id": "overwrite-address",
+      "title": "Overwrite existing address",
+      "code": "(let [v1 {:level 0 :keys [[1 :name \"Ivan\" 1]]}\n      v2 {:level 0 :keys [[1 :name \"Updated\" 1]]}]\n  (call-store storage [[3000 v1]])\n  (let [first-value (call-restore storage 3000)]\n    (call-store storage [[3000 v2]])\n    {:first first-value\n     :second (call-restore storage 3000)}))",
+      "answer": "{:first {:level 0, :keys [[1 :name \"Ivan\" 1]]}, :second {:level 0, :keys [[1 :name \"Updated\" 1]]}}",
+      "pass?": true,
+      "status": "passed",
+      "trace": [
+        {
+          "call": "(make db {:dbtype :sqlite})",
+          "answer": "{:dbtype :sqlite, :table \"datascript\", :batch-size 1000}"
+        },
+        {
+          "call": "(execute! \"create table if not exists datascript (addr INTEGER primary key,   content TEXT)\")",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(store-impl storage [[3000 {:level 0, :keys [[1 :name \"Ivan\" 1]]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(restore-impl storage 3000)",
+          "answer": "{:level 0, :keys [[1 :name \"Ivan\" 1]]}"
+        },
+        {
+          "call": "(store-impl storage [[3000 {:level 0, :keys [[1 :name \"Updated\" 1]]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(restore-impl storage 3000)",
+          "answer": "{:level 0, :keys [[1 :name \"Updated\" 1]]}"
+        }
+      ]
+    },
+    {
+      "id": "binary-round-trip",
+      "title": "Binary serialization round-trip",
+      "code": "(let [data {:level 0 :keys [[1 :name \"Binary\" 1]]}]\n  (call-store storage [[4000 data]])\n  (call-restore storage 4000))",
+      "answer": "{:level 0, :keys [[1 :name \"Binary\" 1]]}",
+      "pass?": true,
+      "status": "passed",
+      "trace": [
+        {
+          "call": "(make db {:dbtype :sqlite, :binary? true})",
+          "answer": "{:dbtype :sqlite, :table \"datascript\", :batch-size 1000, :binary? true}"
+        },
+        {
+          "call": "(execute! \"create table if not exists datascript (addr INTEGER primary key,   content BLOB)\")",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(store-impl storage [[4000 {:level 0, :keys [[1 :name \"Binary\" 1]]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(restore-impl storage 4000)",
+          "answer": "{:level 0, :keys [[1 :name \"Binary\" 1]]}"
+        }
+      ]
+    },
+    {
+      "id": "batch-store",
+      "title": "Batch store with batch-size 2",
+      "code": "(let [segments [[5000 {:level 0, :keys [[0 :name \"Person-0\" 0]]}] [5001 {:level 0, :keys [[1 :name \"Person-1\" 1]]}] [5002 {:level 0, :keys [[2 :name \"Person-2\" 2]]}] [5003 {:level 0, :keys [[3 :name \"Person-3\" 3]]}] [5004 {:level 0, :keys [[4 :name \"Person-4\" 4]]}] [5005 {:level 0, :keys [[5 :name \"Person-5\" 5]]}] [5006 {:level 0, :keys [[6 :name \"Person-6\" 6]]}] [5007 {:level 0, :keys [[7 :name \"Person-7\" 7]]}] [5008 {:level 0, :keys [[8 :name \"Person-8\" 8]]}] [5009 {:level 0, :keys [[9 :name \"Person-9\" 9]]}]]]\n  (call-store storage segments)\n  (let [restored (mapv (fn [[addr _]] (call-restore storage addr)) segments)]\n    {:stored (count segments)\n     :restored (count restored)\n     :round-trip? (= (mapv second segments) restored)}))",
+      "answer": "{:stored 10, :restored 10, :round-trip? true}",
+      "pass?": true,
+      "status": "passed",
+      "trace": [
+        {
+          "call": "(make db {:dbtype :sqlite, :batch-size 2})",
+          "answer": "{:dbtype :sqlite, :table \"datascript\", :batch-size 2}"
+        },
+        {
+          "call": "(execute! \"create table if not exists datascript (addr INTEGER primary key,   content TEXT)\")",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(store-impl storage [[5000 {:level 0, :keys [[0 :name \"Person-0\" 0]]}] [5001 {:level 0, :keys [[1 :name \"Person-1\" 1]]}] [5002 {:level 0, :keys [[2 :name \"Person-2\" 2]]}] [5003 {:level 0, :keys [[3 :name \"Person-3\" 3]]}] [5004 {:level 0, :keys [[4 :name \"Person-4\" 4]]}] [5005 {:level 0, :keys [[5 :name \"Person-5\" 5]]}] [5006 {:level 0, :keys [[6 :name \"Person-6\" 6]]}] [5007 {:level 0, :keys [[7 :name \"Person-7\" 7]]}] [5008 {:level 0, :keys [[8 :name \"Person-8\" 8]]}] [5009 {:level 0, :keys [[9 :name \"Person-9\" 9]]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(restore-impl storage 5000)",
+          "answer": "{:level 0, :keys [[0 :name \"Person-0\" 0]]}"
+        },
+        {
+          "call": "(restore-impl storage 5001)",
+          "answer": "{:level 0, :keys [[1 :name \"Person-1\" 1]]}"
+        },
+        {
+          "call": "(restore-impl storage 5002)",
+          "answer": "{:level 0, :keys [[2 :name \"Person-2\" 2]]}"
+        },
+        {
+          "call": "(restore-impl storage 5003)",
+          "answer": "{:level 0, :keys [[3 :name \"Person-3\" 3]]}"
+        },
+        {
+          "call": "(restore-impl storage 5004)",
+          "answer": "{:level 0, :keys [[4 :name \"Person-4\" 4]]}"
+        },
+        {
+          "call": "(restore-impl storage 5005)",
+          "answer": "{:level 0, :keys [[5 :name \"Person-5\" 5]]}"
+        },
+        {
+          "call": "(restore-impl storage 5006)",
+          "answer": "{:level 0, :keys [[6 :name \"Person-6\" 6]]}"
+        },
+        {
+          "call": "(restore-impl storage 5007)",
+          "answer": "{:level 0, :keys [[7 :name \"Person-7\" 7]]}"
+        },
+        {
+          "call": "(restore-impl storage 5008)",
+          "answer": "{:level 0, :keys [[8 :name \"Person-8\" 8]]}"
+        },
+        {
+          "call": "(restore-impl storage 5009)",
+          "answer": "{:level 0, :keys [[9 :name \"Person-9\" 9]]}"
+        }
+      ]
+    },
+    {
+      "id": "batch-delete",
+      "title": "Batch delete with batch-size 2",
+      "code": "(let [segments [[5000 {:level 0, :keys [[0 :name \"Person-0\" 0]]}] [5001 {:level 0, :keys [[1 :name \"Person-1\" 1]]}] [5002 {:level 0, :keys [[2 :name \"Person-2\" 2]]}] [5003 {:level 0, :keys [[3 :name \"Person-3\" 3]]}] [5004 {:level 0, :keys [[4 :name \"Person-4\" 4]]}] [5005 {:level 0, :keys [[5 :name \"Person-5\" 5]]}] [5006 {:level 0, :keys [[6 :name \"Person-6\" 6]]}] [5007 {:level 0, :keys [[7 :name \"Person-7\" 7]]}] [5008 {:level 0, :keys [[8 :name \"Person-8\" 8]]}] [5009 {:level 0, :keys [[9 :name \"Person-9\" 9]]}]]]\n  (call-store storage segments)\n  (let [before (call-list storage)\n        deleted (vec (take 5 before))]\n    (call-delete storage deleted)\n    (let [after (call-list storage)]\n      {:before (count before)\n       :after (count after)\n       :removed? (every? #(not (contains? (set deleted) %)) after)})))",
+      "answer": "{:before 10, :after 5, :removed? true}",
+      "pass?": true,
+      "status": "passed",
+      "trace": [
+        {
+          "call": "(make db {:dbtype :sqlite, :batch-size 2})",
+          "answer": "{:dbtype :sqlite, :table \"datascript\", :batch-size 2}"
+        },
+        {
+          "call": "(execute! \"create table if not exists datascript (addr INTEGER primary key,   content TEXT)\")",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(store-impl storage [[5000 {:level 0, :keys [[0 :name \"Person-0\" 0]]}] [5001 {:level 0, :keys [[1 :name \"Person-1\" 1]]}] [5002 {:level 0, :keys [[2 :name \"Person-2\" 2]]}] [5003 {:level 0, :keys [[3 :name \"Person-3\" 3]]}] [5004 {:level 0, :keys [[4 :name \"Person-4\" 4]]}] [5005 {:level 0, :keys [[5 :name \"Person-5\" 5]]}] [5006 {:level 0, :keys [[6 :name \"Person-6\" 6]]}] [5007 {:level 0, :keys [[7 :name \"Person-7\" 7]]}] [5008 {:level 0, :keys [[8 :name \"Person-8\" 8]]}] [5009 {:level 0, :keys [[9 :name \"Person-9\" 9]]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(list-impl storage)",
+          "answer": "[5000 5001 5002 5003 5004 5005 5006 5007 5008 5009]"
+        },
+        {
+          "call": "(delete-impl storage [5000 5001 5002 5003 5004])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(list-impl storage)",
+          "answer": "[5005 5006 5007 5008 5009]"
+        }
+      ]
+    },
+    {
+      "id": "custom-table",
+      "title": "Custom table name",
+      "code": "(let [data {:level 0 :keys [[1 :name \"Custom\" 1]]}]\n  (call-store storage [[6000 data]])\n  {:restored (call-restore storage 6000)\n   :listed? (contains? (set (call-list storage)) 6000)})",
+      "answer": "{:restored {:level 0, :keys [[1 :name \"Custom\" 1]]}, :listed? true}",
+      "pass?": true,
+      "status": "passed",
+      "trace": [
+        {
+          "call": "(make db {:dbtype :sqlite, :table \"my_segments\"})",
+          "answer": "{:dbtype :sqlite, :table \"my_segments\", :batch-size 1000}"
+        },
+        {
+          "call": "(execute! \"create table if not exists my_segments (addr INTEGER primary key,   content TEXT)\")",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(store-impl storage [[6000 {:level 0, :keys [[1 :name \"Custom\" 1]]}]])",
+          "answer": "{:sqlite-db \":memory:\"}"
+        },
+        {
+          "call": "(restore-impl storage 6000)",
+          "answer": "{:level 0, :keys [[1 :name \"Custom\" 1]]}"
+        },
+        {
+          "call": "(list-impl storage)",
+          "answer": "[6000]"
+        }
+      ]
+    }
+  ]
+}

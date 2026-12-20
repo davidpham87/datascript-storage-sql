@@ -10,6 +10,7 @@ on:
       - 'src/**'
       - 'test/**'
       - 'dev/**'
+      - 'example/**'
       - 'script/**'
       - '.github/workflows/**'
       - project.clj
@@ -82,7 +83,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Setup Clojure
         uses: DeLaGuardo/setup-clojure@10.0
@@ -102,6 +103,9 @@ jobs:
 
       - name: Build and verify demo
         run: npm run test:demo
+
+      - name: Verify interactive claims and generate report
+        run: npm run test:example
 
   build:
     needs: [test-jvm, test-cljs, test-demo]
