@@ -3,8 +3,8 @@
   :license     {:name "MIT" :url "https://github.com/tonsky/datascript-storage-sql/blob/master/LICENSE"}
   :url         "https://github.com/tonsky/datascript-storage-sql"
   :dependencies
-  [[org.clojure/clojure "1.11.1"]
-   [datascript/datascript "1.5.4"]]
+  [[org.clojure/clojure "1.12.8"]
+   [datascript/datascript "1.8.1"]]
   :deploy-repositories
   {"clojars"
    {:url "https://clojars.org/repo"

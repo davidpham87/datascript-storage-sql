@@ -26,9 +26,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup Clojure
-        uses: DeLaGuardo/setup-clojure@10.0
+        uses: DeLaGuardo/setup-clojure@13.0
         with:
-          cli: 1.11.1.1200
+          cli: 1.12.8.1686
           lein: latest
 
       - name: Run JVM tests (H2, SQLite)
@@ -60,12 +60,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Setup Clojure
-        uses: DeLaGuardo/setup-clojure@10.0
+        uses: DeLaGuardo/setup-clojure@13.0
         with:
-          cli: 1.11.1.1200
+          cli: 1.12.8.1686
 
       - name: Install dependencies
         run: npm ci
@@ -82,12 +82,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Setup Clojure
-        uses: DeLaGuardo/setup-clojure@10.0
+        uses: DeLaGuardo/setup-clojure@13.0
         with:
-          cli: 1.11.1.1200
+          cli: 1.12.8.1686
 
       - name: Install dependencies
         run: npm ci
@@ -120,9 +120,9 @@ jobs:
           echo "$JAVA_HOME_11_X64/bin" >> $GITHUB_PATH
 
       - name: Setup Clojure
-        uses: DeLaGuardo/setup-clojure@10.0
+        uses: DeLaGuardo/setup-clojure@13.0
         with:
-          cli: 1.11.1.1200
+          cli: 1.12.8.1686
           lein: latest
 
       - if: ${{ startsWith(github.ref, 'refs/tags/') }}
